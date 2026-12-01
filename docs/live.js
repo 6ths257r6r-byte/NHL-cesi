@@ -21,7 +21,7 @@
   function dk(t) { return RE ? t.replace(RE, function (m) { return D.diak[m]; }) : t; }
   function jm(p) { var n = p.name; return dk(n && n.default ? n.default : "?"); }
   function logo(t) { return '<img class="lg" src="https://assets.nhle.com/logos/nhl/svg/' + t + '_light.svg" alt="' + t + '" onerror="this.outerHTML=this.alt">'; }
-  function cas(g) {
+  function casZapasu(g) {
     var p = g.periodDescriptor || {}, c = g.clock || {}, n = p.number;
     if (c.inIntermission) return "přestávka" + (n ? " po " + n + ". třetině" : "");
     var t = p.periodType === "SO" ? "nájezdy" : p.periodType === "OT" ? "prodloužení" : (n ? n + ". třetina" : "");
@@ -69,7 +69,7 @@
       return (chce ? videa(g.id) : Promise.resolve({})).then(function (v) {
         var radky = vsichni.map(function (x) { return x.b ? brankar(x.p, x.t) : hrac(x.p, x.t, v[x.p.playerId]); }).filter(Boolean);
         var sk = (g.awayTeam.score != null ? g.awayTeam.score : (b.awayTeam || {}).score) + ":" + (g.homeTeam.score != null ? g.homeTeam.score : (b.homeTeam || {}).score);
-        var dod = bezi(g) ? " · " + (cas(g) || "probíhá") : "";
+        var dod = bezi(g) ? " · " + (casZapasu(g) || "probíhá") : "";
         var k = { h: a + " " + sk + " " + h + dod, hh: logo(a) + " " + esc(sk) + " " + logo(h) + esc(dod), radky: radky };
         if (konec(g)) cache[g.id] = k;
         return k;
