@@ -268,7 +268,8 @@ ul{margin:0;padding-left:18px}li{margin:4px 0}
 .m{color:var(--m);font-size:13px}
 .t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:5px 6px;border-bottom:1px solid var(--b);text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;z-index:1;background:var(--bg);box-shadow:1px 0 0 var(--b)}
+td:first-child{white-space:normal}
 a.v{color:inherit;text-decoration:none;padding:0 4px}
 .up{color:#1a7f37;font-size:12px}.dn{color:#cf222e;font-size:12px}.lg{height:1.3em;vertical-align:-.25em}svg{vertical-align:middle}
 .hl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 8px}
@@ -361,7 +362,7 @@ def sluc_brankare(zaznamy):
         ga = sum(g.get("goalsAgainst") or 0 for g in zaznamy)
         if sa:
             sv = 1 - ga / sa
-    return {"p": hlavni, "z": sum(g.get("gamesPlayed", 0) for g in zaznamy),
+    return {"p": hlavni, "so": sum(g.get("shutouts") or 0 for g in zaznamy), "z": sum(g.get("gamesPlayed", 0) for g in zaznamy),
             "sv": sv, "gaa": hlavni.get("goalsAgainstAverage")}
 
 
@@ -478,8 +479,8 @@ def sezonni_html(datum=None):
         jm_html = e(jm) + (f' <span class="m">{poradi_txt}</span>' if poradi_txt else "")
         radky_b.append(
             f"<tr><td>{jm_html}</td><td>{e(tym)}</td><td>{g['z']}</td>"
-            f"<td>{sv_text}</td><td>{gaa}</td></tr>")
-        text_b.append(f"{jm} ({tym}): {g['z']} z., úspěšnost {sv_text}, {gaa} gólů/zápas"
+            f"<td>{sv_text}</td><td>{gaa}</td><td>{g['so']}</td></tr>")
+        text_b.append(f"{jm} ({tym}): {g['z']} z., úspěšnost {sv_text}, {gaa} gólů/zápas, SO: {g['so']}"
                       + (f" (NHL: {poradi_txt[1:-1]})" if poradi_txt else ""))
     dnes = datetime.now(ZoneInfo("Europe/Prague"))
     text = (f"Čeští hráči v NHL, sezóna (stav k {dnes.day}. {dnes.month}. {dnes.year})\n\nHráči\n"
@@ -489,10 +490,15 @@ def sezonni_html(datum=None):
     out += "<tr><th>Hráč</th><th>Tým</th><th>Z</th><th>G</th><th>A</th><th>B</th><th>+/-</th><th>Forma</th></tr>"
     out += "".join(radky_h) + "</table></div>"
     out += '<h2>Sezóna: brankáři</h2><div class="t"><table>'
-    out += "<tr><th>Brankář</th><th>Tým</th><th>Z</th><th>Úspěšnost</th><th>Gól/zápas</th></tr>"
+    out += "<tr><th>Brankář</th><th>Tým</th><th>Z</th><th>Úspěšnost</th><th>Gól/zápas</th><th>SO</th></tr>"
     out += "".join(radky_b) + "</table></div>"
     out += ('<p class="m">V závorce za jménem je pořadí v celé NHL: hráči podle bodů (za všechny týmy dohromady), '
             f'brankáři podle úspěšnosti, a to jen od {limit} odehraných zápasů. Stejný výsledek znamená stejné pořadí.</p>')
+    out += ('<p class="m"><b>Forma:</b> posledních 10 zápasů, vlevo nejstarší. Červeně góly, modře asistence, '
+            'šedá čárka je zápas bez bodu.</p>'
+            '<p class="m"><b>▲ ▼ u pořadí:</b> o kolik míst se hráč posunul v pořadí v NHL oproti předchozímu zpracovanému '
+            'hracímu dni (▲ nahoru, ▼ dolů, – beze změny).</p>'
+            '<p class="m"><b>SO:</b> počet nul, tedy zápasů bez obdrženého gólu (čistá konta).</p>')
     return out
 
 
