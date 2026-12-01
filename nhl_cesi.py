@@ -62,7 +62,7 @@ def soupiska(tym):
                         zapamatuj(p["id"], zeme)
                     if zeme == "CZE":
                         jm = [(p.get(k) or {}).get("default", "") for k in ("firstName", "lastName")]
-                        _cesi_tymy.setdefault(tym, []).append(" ".join(x for x in jm if x))
+                        _cesi_tymy.setdefault(tym, []).append(diak(" ".join(x for x in jm if x)))
         except Exception as e:
             print(f"Soupisku {tym} se nepodarilo nacist: {e}", file=sys.stderr)
         _rosters[tym] = ids
@@ -135,9 +135,20 @@ def nacti_videa(game_id):
     return videa
 
 
+DIAK = {"Pastrnak": "Pastrňák", "Necas": "Nečas", "Dobes": "Dobeš", "Chmelar": "Chmelař", "Palat": "Palát",
+        "Dostal": "Dostál", "Vladar": "Vladař", "Jiricek": "Jiříček", "Kaempf": "Kämpf", "Kubalik": "Kubalík",
+        "Kase": "Kaše", "Pospisil": "Pospíšil", "Blumel": "Blümel", "Sedlak": "Sedlák", "Tomas": "Tomáš",
+        "Lukas": "Lukáš", "Jiri": "Jiří", "Ondrej": "Ondřej", "Matej": "Matěj"}
+DIAK_RE = re.compile(r"\b(" + "|".join(DIAK) + r")\b")
+
+
+def diak(t):
+    return DIAK_RE.sub(lambda m: DIAK[m.group(1)], t)
+
+
 def jmeno(p):
     n = p.get("name", {})
-    return n.get("default", "?") if isinstance(n, dict) else str(n)
+    return diak(n.get("default", "?") if isinstance(n, dict) else str(n))
 
 
 def radek_hrace(p, tym, videa=None):
@@ -259,6 +270,7 @@ ul{margin:0;padding-left:18px}li{margin:4px 0}
 th,td{padding:5px 6px;border-bottom:1px solid var(--b);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 a.v{color:inherit;text-decoration:none;padding:0 4px}
+.up{color:#1a7f37;font-size:12px}.dn{color:#cf222e;font-size:12px}.lg{height:1.3em;vertical-align:-.25em}svg{vertical-align:middle}
 .hl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 8px}
 .hl h2{margin:0}
 .kop{font:inherit;font-size:13px;padding:5px 11px;border-radius:8px;border:1px solid var(--b);background:var(--nova);color:var(--fg);cursor:pointer;white-space:nowrap}
@@ -334,7 +346,7 @@ def cele_jmeno(p):
     for k in ("firstName", "lastName"):
         v = p.get(k, "")
         casti.append(v.get("default", "") if isinstance(v, dict) else str(v))
-    return " ".join(c for c in casti if c) or "?"
+    return diak(" ".join(c for c in casti if c) or "?")
 
 
 def poradi(vsechny, hodnota):
@@ -353,7 +365,49 @@ def sluc_brankare(zaznamy):
             "sv": sv, "gaa": hlavni.get("goalsAgainstAverage")}
 
 
-def sezonni_html():
+PORADI = "cesi_poradi.json"
+
+
+def zmeny_poradi(datum, nove):
+    """Vrati poradi z predchoziho dne; ulozi dnesni (jednou za den)."""
+    try:
+        with open(PORADI, encoding="utf-8") as f:
+            st = json.load(f)
+    except Exception:
+        st = {}
+    if st.get("datum") != datum:
+        st = {"datum": datum, "predchozi": st.get("poradi", {}), "poradi": nove}
+    else:
+        st["poradi"] = nove
+    with open(PORADI, "w", encoding="utf-8") as f:
+        json.dump(st, f)
+    return st["predchozi"]
+
+
+def forma_svg(pid):
+    """Poslednich 10 zapasu: cervene goly, modre asistence."""
+    try:
+        zapasy = get(f"/player/{pid}/game-log/now").get("gameLog", [])[:10][::-1]
+    except Exception:
+        return ""
+    if not zapasy:
+        return ""
+    out = ""
+    for i, z in enumerate(zapasy):
+        x = i * 7
+        g, a = min(z.get("goals", 0), 3) * 4, min(z.get("assists", 0), 3) * 4
+        if not g and not a:
+            out += f'<rect x="{x}" y="23" width="5" height="1" fill="#999"/>'
+        if a:
+            out += f'<rect x="{x}" y="{24 - a}" width="5" height="{a}" fill="#3b82f6"/>'
+        if g:
+            out += f'<rect x="{x}" y="{24 - a - g}" width="5" height="{g}" fill="#e5484d"/>'
+    w = len(zapasy) * 7
+    return (f'<svg width="{w}" height="24" viewBox="0 0 {w} 24" role="img" '
+            f'aria-label="Forma za poslednich 10 zapasu, cervene goly, modre asistence">{out}</svg>')
+
+
+def sezonni_html(datum=None):
     tymy = [t["teamAbbrev"]["default"] for t in get("/standings/now")["standings"]]
     hraci, brankari_zaznamy, soucasny, kde = {}, {}, {}, {}
     for tym in tymy:
@@ -369,7 +423,7 @@ def sezonni_html():
             if pid is None:
                 continue
             kde.setdefault(pid, []).append(tym)
-            h = hraci.setdefault(pid, {"p": p, "z": 0, "g": 0, "a": 0, "b": 0, "pm": 0})
+            h = hraci.setdefault(pid, {"id": pid, "p": p, "z": 0, "g": 0, "a": 0, "b": 0, "pm": 0})
             h["z"] += p.get("gamesPlayed", 0)
             h["g"] += p.get("goals", 0)
             h["a"] += p.get("assists", 0)
@@ -395,14 +449,23 @@ def sezonni_html():
     brankari.sort(key=lambda x: -x[1]["z"])
     e = html.escape
     radky_h, text_h = [], []
+    nove_poradi = {str(h["id"]): poradi(body_vsech, h["b"]) for _, h in bruslari}
+    predchozi = zmeny_poradi(datum, nove_poradi) if datum else {}
     for tym, h in bruslari:
         r = poradi(body_vsech, h["b"])
+        p0 = predchozi.get(str(h["id"]))
+        zm = zm_txt = ""
+        if p0 is not None:
+            d = p0 - r
+            zm = (f' <span class="up">▲{d}</span>' if d > 0 else f' <span class="dn">▼{-d}</span>' if d < 0
+                  else ' <span class="m">–</span>')
+            zm_txt = f" ▲{d}" if d > 0 else f" ▼{-d}" if d < 0 else " –"
         jm = cele_jmeno(h["p"])
         radky_h.append(
-            f"<tr><td>{e(jm)} <span class=\"m\">({r}.)</span></td><td>{e(tym)}</td>"
+            f"<tr><td>{e(jm)} <span class=\"m\">({r}.)</span>{zm}</td><td>{e(tym)}</td>"
             f"<td>{h['z']}</td><td>{h['g']}</td><td>{h['a']}</td>"
-            f"<td><b>{h['b']}</b></td><td>{h['pm']:+d}</td></tr>")
-        text_h.append(f"{jm} ({tym}): {h['z']} z., {h['g']} G, {h['a']} A, {h['b']} B, {h['pm']:+d} (NHL: {r}.)")
+            f"<td><b>{h['b']}</b></td><td>{h['pm']:+d}</td><td>{forma_svg(h['id'])}</td></tr>")
+        text_h.append(f"{jm} ({tym}): {h['z']} z., {h['g']} G, {h['a']} A, {h['b']} B, {h['pm']:+d} (NHL: {r}.){zm_txt}")
     radky_b, text_b = [], []
     for tym, g in brankari:
         jm = cele_jmeno(g["p"])
@@ -423,7 +486,7 @@ def sezonni_html():
             + "\n".join(text_h) + "\n\nBrankáři\n" + "\n".join(text_b)
             + "\n\nV závorce je pořadí v celé NHL.")
     out = f'<div class="hl"><h2>Sezóna: hráči</h2>{tlacitko(text)}</div><div class="t"><table>'
-    out += "<tr><th>Hráč</th><th>Tým</th><th>Z</th><th>G</th><th>A</th><th>B</th><th>+/-</th></tr>"
+    out += "<tr><th>Hráč</th><th>Tým</th><th>Z</th><th>G</th><th>A</th><th>B</th><th>+/-</th><th>Forma</th></tr>"
     out += "".join(radky_h) + "</table></div>"
     out += '<h2>Sezóna: brankáři</h2><div class="t"><table>'
     out += "<tr><th>Brankář</th><th>Tým</th><th>Z</th><th>Úspěšnost</th><th>Gól/zápas</th></tr>"
@@ -441,7 +504,7 @@ def zapis_web(datum, stav, bloky):
         print(f"Predchozi den se nepodarilo nacist: {e}", file=sys.stderr)
         st2, bl2 = "nic", []
     try:
-        sezona = sezonni_html()
+        sezona = sezonni_html(datum)
     except Exception as e:
         print(f"Sezonni tabulku se nepodarilo nacist: {e}", file=sys.stderr)
         sezona = '<p class="m">Sezónní tabulku se nepodařilo načíst.</p>'
@@ -471,7 +534,8 @@ def zapis_data():
     """docs/data.json: seznam Cechu a Cesi na soupiskach tymu (pro zivou stranku). Obnovuje se po 6 hodinach."""
     try:
         with open("docs/data.json", encoding="utf-8") as f:
-            if datetime.now().timestamp() - json.load(f).get("cas", 0) < 6 * 3600:
+            d = json.load(f)
+            if datetime.now().timestamp() - d.get("cas", 0) < 6 * 3600 and "diak" in d:
                 return
     except Exception:
         pass
@@ -480,7 +544,7 @@ def zapis_data():
     os.makedirs("docs", exist_ok=True)
     data = {"cas": int(datetime.now().timestamp()),
             "cesi": sorted(int(k) for k, v in _zeme.items() if v == "CZE"),
-            "tymy": _cesi_tymy}
+            "tymy": _cesi_tymy, "diak": DIAK}
     with open("docs/data.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
     print("Data pro zivou stranku ulozena.")
@@ -577,7 +641,15 @@ def web_bez_padu(datum, stav, bloky):
         print(f"Web se nepodarilo vytvorit: {e}", file=sys.stderr)
 
 
+def selhani():
+    posli_email("⚠️ NHL přehled: automatika selhala",
+                "Spuštění skončilo chybou. Podrobnosti: " + os.environ.get("RUN_URL", "(odkaz chybí)"))
+
+
 def hlavni():
+    if "--selhani" in sys.argv:
+        selhani()
+        return
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     jen_vypsat = "--print" in sys.argv
 
