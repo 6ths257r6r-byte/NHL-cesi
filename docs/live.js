@@ -1,8 +1,8 @@
 (function () {
-  var API = "https://api-web.nhle.com/v1", D = null, SET = {}, cache = {}, zacatek = Date.now();
+  var API = "https://api-web.nhle.com/v1", RE = null, D = null, SET = {}, cache = {}, zacatek = Date.now();
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  var PROXY = "https://nhl-proxy.nhjz99szk4.workers.dev";
+  var PROXY = "https://nhl-proxy.nhjz99szk4.workers.dev"; // sem pripadne vloz adresu pruchoziho serveru (bez lomitka na konci)
   function ok(r) { if (!r.ok) throw new Error("HTTP " + r.status + " " + r.url); return r.json(); }
   function j(u) {
     return fetch(u).then(ok).catch(function (e) {
@@ -18,7 +18,15 @@
   }
   function predtim(s) { var d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
   function cz(s) { var p = s.split("-"); return +p[2] + ". " + +p[1] + ". " + p[0]; }
-  function jm(p) { var n = p.name; return n && n.default ? n.default : "?"; }
+  function dk(t) { return RE ? t.replace(RE, function (m) { return D.diak[m]; }) : t; }
+  function jm(p) { var n = p.name; return dk(n && n.default ? n.default : "?"); }
+  function logo(t) { return '<img class="lg" src="https://assets.nhle.com/logos/nhl/svg/' + t + '_light.svg" alt="' + t + '" onerror="this.outerHTML=this.alt">'; }
+  function cas(g) {
+    var p = g.periodDescriptor || {}, c = g.clock || {}, n = p.number;
+    if (c.inIntermission) return "přestávka" + (n ? " po " + n + ". třetině" : "");
+    var t = p.periodType === "SO" ? "nájezdy" : p.periodType === "OT" ? "prodloužení" : (n ? n + ". třetina" : "");
+    return (t + (c.timeRemaining ? " " + c.timeRemaining : "")).trim();
+  }
   function znamy(g) { return (D.tymy[g.awayTeam.abbrev] || []).length || (D.tymy[g.homeTeam.abbrev] || []).length; }
   function konec(g) { return g.gameState === "FINAL" || g.gameState === "OFF"; }
   function bezi(g) { return g.gameState === "LIVE" || g.gameState === "CRIT"; }
@@ -48,7 +56,7 @@
     if (cache[g.id]) return Promise.resolve(cache[g.id]);
     if (!konec(g) && !bezi(g)) {
       var cas = new Date(g.startTimeUTC).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
-      return Promise.resolve({ h: a + " – " + h + " · začne " + cas, radky: [], cekani: (D.tymy[a] || []).concat(D.tymy[h] || []) });
+      return Promise.resolve({ h: a + " – " + h + " · začne " + cas, hh: logo(a) + " – " + logo(h) + esc(" · začne " + cas), radky: [], cekani: (D.tymy[a] || []).concat(D.tymy[h] || []) });
     }
     return j(API + "/gamecenter/" + g.id + "/boxscore").then(function (b) {
       var vsichni = [], ps = b.playerByGameStats || {};
@@ -61,7 +69,8 @@
       return (chce ? videa(g.id) : Promise.resolve({})).then(function (v) {
         var radky = vsichni.map(function (x) { return x.b ? brankar(x.p, x.t) : hrac(x.p, x.t, v[x.p.playerId]); }).filter(Boolean);
         var sk = (g.awayTeam.score != null ? g.awayTeam.score : (b.awayTeam || {}).score) + ":" + (g.homeTeam.score != null ? g.homeTeam.score : (b.homeTeam || {}).score);
-        var k = { h: a + " " + sk + " " + h + (bezi(g) ? " · probíhá" : ""), radky: radky };
+        var dod = bezi(g) ? " · " + (cas(g) || "probíhá") : "";
+        var k = { h: a + " " + sk + " " + h + dod, hh: logo(a) + " " + esc(sk) + " " + logo(h) + esc(dod), radky: radky };
         if (konec(g)) cache[g.id] = k;
         return k;
       });
@@ -86,7 +95,7 @@
     var hlav = d.celkem ? "Zápasy s Čechy: dohráno " + d.hotovo + " z " + d.celkem + (d.bezi ? " · probíhá " + d.bezi : "") + " · zbývá " + (d.celkem - d.hotovo) : "Nehraje žádný Čech.";
     var o = '<div class="den ' + (nova ? "nova" : "stara") + '"><div class="hl"><h2>' + cz(d.datum) + '</h2><button class="kop" type="button" data-t="' + esc(textDne(d)).replace(/\n/g, "&#10;") + '">📋 Kopírovat</button></div><p class="m">' + esc(hlav) + "</p>";
     d.karty.forEach(function (k) {
-      o += "<section><h3>" + esc(k.h) + "</h3><ul>";
+      o += "<section><h3>" + (k.hh || esc(k.h)) + "</h3><ul>";
       if (k.cekani) o += "<li>Na soupisce: " + esc(k.cekani.join(", ")) + "</li>";
       o += k.radky.map(function (r) { return "<li>" + radekHtml(r) + "</li>"; }).join("");
       o += "</ul></section>";
@@ -104,6 +113,7 @@
   }
   fetch("data.json").then(function (r) { return r.json(); }).then(function (d) {
     D = d; d.cesi.forEach(function (id) { SET[id] = 1; });
+    if (d.diak) RE = new RegExp("\\b(" + Object.keys(d.diak).join("|") + ")\\b", "g");
     nacti();
     setInterval(function () { if (!document.hidden) nacti(); }, 60000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) nacti(); });
