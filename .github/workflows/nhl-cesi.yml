@@ -43,3 +43,11 @@ jobs:
             sleep $((i * 5))
           done
           exit 1
+      - name: Upozorneni na selhani
+        if: failure()
+        run: python nhl_cesi.py --selhani
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
