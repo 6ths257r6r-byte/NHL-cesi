@@ -269,7 +269,6 @@ ul{margin:0;padding-left:18px}li{margin:4px 0}
 .t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:5px 6px;border-bottom:1px solid var(--b);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;position:sticky;left:0;z-index:1;background:var(--bg);box-shadow:1px 0 0 var(--b)}
-td:first-child{white-space:normal}
 a.v{color:inherit;text-decoration:none;padding:0 4px}
 .up{color:#1a7f37;font-size:12px}.dn{color:#cf222e;font-size:12px}.lg{height:1.3em;vertical-align:-.25em}svg{vertical-align:middle}
 .hl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 8px}
@@ -348,6 +347,12 @@ def cele_jmeno(p):
         v = p.get(k, "")
         casti.append(v.get("default", "") if isinstance(v, dict) else str(v))
     return diak(" ".join(c for c in casti if c) or "?")
+
+
+def zkr(jm):
+    """David Pastrnak -> D. Pastrnak (aby radek tabulky zustal jednoradkovy)."""
+    c = jm.split()
+    return f"{c[0][0]}. {' '.join(c[1:])}" if len(c) > 1 else jm
 
 
 def poradi(vsechny, hodnota):
@@ -463,7 +468,7 @@ def sezonni_html(datum=None):
             zm_txt = f" ▲{d}" if d > 0 else f" ▼{-d}" if d < 0 else " –"
         jm = cele_jmeno(h["p"])
         radky_h.append(
-            f"<tr><td>{e(jm)} <span class=\"m\">({r}.)</span>{zm}</td><td>{e(tym)}</td>"
+            f"<tr><td>{e(zkr(jm))} <span class=\"m\">({r}.)</span>{zm}</td><td>{e(tym)}</td>"
             f"<td>{h['z']}</td><td>{h['g']}</td><td>{h['a']}</td>"
             f"<td><b>{h['b']}</b></td><td>{h['pm']:+d}</td><td>{forma_svg(h['id'])}</td></tr>")
         text_h.append(f"{jm} ({tym}): {h['z']} z., {h['g']} G, {h['a']} A, {h['b']} B, {h['pm']:+d} (NHL: {r}.){zm_txt}")
@@ -476,7 +481,7 @@ def sezonni_html(datum=None):
         sv = g["sv"]
         sv_text = "-" if sv is None else f"{sv * 100 if sv <= 1 else sv:.1f} %".replace(".", ",")
         gaa = "-" if g["gaa"] is None else f"{g['gaa']:.2f}".replace(".", ",")
-        jm_html = e(jm) + (f' <span class="m">{poradi_txt}</span>' if poradi_txt else "")
+        jm_html = e(zkr(jm)) + (f' <span class="m">{poradi_txt}</span>' if poradi_txt else "")
         radky_b.append(
             f"<tr><td>{jm_html}</td><td>{e(tym)}</td><td>{g['z']}</td>"
             f"<td>{sv_text}</td><td>{gaa}</td><td>{g['so']}</td></tr>")
