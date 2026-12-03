@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-03",
+  "updated": "08:15",
+  "games": [
+    {
+      "id": 2026020412,
+      "status": "LIVE",
+      "period": "2. tř. 14:20",
+      "away": "BOS",
+      "away_score": 2,
+      "home": "NYR",
+      "home_score": 3,
+      "players": [
+        { "name": "Pastrnak", "g": 1, "a": 1 },
+        { "name": "Zacha", "g": 0, "a": 0 },
+        { "name": "Chytil", "g": 0, "a": 1 }
+      ],
+      "goalies": [
+        { "name": "Swayman", "sv": "91.7%" }
+      ]
+    }
+  ]
+}
