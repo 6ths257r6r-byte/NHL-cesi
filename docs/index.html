@@ -4,29 +4,36 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NHL Češi">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#f5f6f8">
+<meta name="theme-color" content="#e9eef7">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="apple-touch-icon.png">
 <title>Češi v NHL</title>
 <style>
-:root{--bg:#f5f6f8;--fg:#1a1a1a;--m:#666;--nova:#fff;--stara:#dcdfe4;--b:#d9dce1}
-@media(prefers-color-scheme:dark){:root{--bg:#111;--fg:#eee;--m:#9aa3ad;--nova:#2a3039;--stara:#181b20;--b:#333}}
-body{margin:0;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));background:var(--bg);color:var(--fg);font:15px/1.4 -apple-system,system-ui,sans-serif}
-h1{font-size:21px;margin:0 0 4px}h2{font-size:17px;margin:22px 0 8px}h3{font-size:15px;margin:0 0 6px}
-section{border-radius:10px;padding:10px 12px;margin:0 0 10px}
-.nova section{background:var(--nova);border:1px solid var(--b);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.stara section{background:var(--stara);border:1px solid transparent}
+:root{--bg:#e9eef7;--fg:#14161a;--m:#545c69;--nova:rgba(255,255,255,.62);--stara:rgba(140,150,168,.26);--b:rgba(60,70,90,.14);--edge:rgba(255,255,255,.85);--col:rgba(244,247,252,.96);--sh:0 8px 28px rgba(30,45,90,.13);--c1:rgba(17,91,200,.38);--c2:rgba(215,20,26,.26);--c3:rgba(110,190,255,.35)}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0e15;--fg:#f0f2f6;--m:#a3adbb;--nova:rgba(255,255,255,.13);--stara:rgba(255,255,255,.05);--b:rgba(255,255,255,.11);--edge:rgba(255,255,255,.18);--col:rgba(30,35,47,.96);--sh:0 8px 28px rgba(0,0,0,.45);--c1:rgba(30,100,220,.42);--c2:rgba(215,20,26,.28);--c3:rgba(70,130,210,.22)}}
+html{background:var(--bg)}
+body{margin:0;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));color:var(--fg);font:15px/1.4 -apple-system,system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:-40px;z-index:-1;pointer-events:none;background:radial-gradient(circle at 10% 8%,var(--c1),transparent 45%),radial-gradient(circle at 95% 38%,var(--c2),transparent 45%),radial-gradient(circle at 20% 80%,var(--c3),transparent 50%),radial-gradient(circle at 90% 100%,var(--c1),transparent 45%),var(--bg)}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:22px 0 8px}h3{font-size:15px;margin:0 0 6px}
+section,.t,.kop{border:1px solid var(--b);border-top-color:var(--edge);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%)}
+section{border-radius:22px;padding:13px 15px;margin:0 0 12px}
+.nova section{background:var(--nova);box-shadow:var(--sh),inset 0 1px 0 var(--edge)}
+.stara section{background:var(--stara)}
 ul{margin:0;padding-left:18px}li{margin:4px 0}
 .m{color:var(--m);font-size:13px}
-.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:5px 6px;border-bottom:1px solid var(--b);text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left;position:sticky;left:0;z-index:1;background:var(--bg);box-shadow:1px 0 0 var(--b)}
+.t{overflow-x:auto;border-radius:22px;background:var(--nova);box-shadow:var(--sh)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{padding:7px;border-bottom:1px solid var(--b);text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;z-index:1;background:var(--col);padding-left:14px;box-shadow:1px 0 0 var(--b)}
 a.v{color:inherit;text-decoration:none;padding:0 4px}
 .up{color:#1a7f37;font-size:12px}.dn{color:#cf222e;font-size:12px}.lg{height:1.3em;vertical-align:-.25em}svg{vertical-align:middle}
+@media(prefers-color-scheme:dark){.up{color:#4cc46a}.dn{color:#ff6b72}}
 .hl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 8px}
 .hl h2{margin:0}
-.kop{font:inherit;font-size:13px;padding:5px 11px;border-radius:8px;border:1px solid var(--b);background:var(--nova);color:var(--fg);cursor:pointer;white-space:nowrap}
+.kop{font:inherit;font-size:13px;padding:6px 13px;border-radius:999px;background:var(--nova);color:var(--fg);box-shadow:inset 0 1px 0 var(--edge),0 2px 10px rgba(20,30,60,.12);cursor:pointer;white-space:nowrap}
+.kop:active{transform:scale(.96)}
 </style></head><body>
 <h1>🇨🇿 Češi v NHL</h1>
 <p class="m">Aktualizováno 25. 12. 2026 18:24 <span id="stavzive"></span> <button class="kop" type="button" id="obnov">🔄 Obnovit</button></p>
