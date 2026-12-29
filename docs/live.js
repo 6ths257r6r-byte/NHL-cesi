@@ -35,17 +35,23 @@
     var g = p.goals || 0, a = p.assists || 0, b = "🚨".repeat(g) + (g && a ? " " : "") + "🍎".repeat(a), pm = p.plusMinus || 0;
     return { t: jm(p) + " (" + tym + "): " + (b || "bez bodu"), v: vid || [], r: ", " + (pm > 0 ? "+" : "") + pm + ", " + p.toi + " na ledě, " + (p.sog || 0) + " střel na bránu" };
   }
-  function brankar(p, tym) {
+  function klic(s) { var t = String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim(); return t.charAt(0) + " " + t.replace(/^(\S\.\s*|\S+\s+)/, "").toLowerCase(); }
+  function brankar(p, tym, pts) {
+    var b = pts ? [pts.g ? "🚨".repeat(pts.g) : "", pts.a ? "🍎".repeat(pts.a) : ""].join(" ").trim() : "";
+    b = b ? b + ", " : "";
     if (!p.toi || p.toi === "00:00" || p.toi === "0:00") return null;
     var z, s, m = /^(\d+)\/(\d+)$/.exec(p.saveShotsAgainst || "");
     if (m) { z = +m[1]; s = +m[2]; } else if (p.shotsAgainst != null && p.goalsAgainst != null) { s = p.shotsAgainst; z = s - p.goalsAgainst; }
-    if (!s) return { t: jm(p) + " (" + tym + "): brankář, " + p.toi + " na ledě", v: [], r: "" };
-    return { t: jm(p) + " (" + tym + "): " + z + " zásahů z " + s + " střel, úspěšnost " + (z / s * 100).toFixed(1).replace(".", ",") + " %, " + p.toi + " na ledě", v: [], r: "" };
+    if (!s) return { t: jm(p) + " (" + tym + "): brankář, " + b + p.toi + " na ledě", v: [], r: "" };
+    return { t: jm(p) + " (" + tym + "): " + z + " zásahů z " + s + " střel, úspěšnost " + (z / s * 100).toFixed(1).replace(".", ",") + " %, " + b + p.toi + " na ledě", v: [], r: "" };
   }
   function videa(id) {
     return j(API + "/gamecenter/" + id + "/landing").then(function (d) {
       var out = {};
       ((d.summary || {}).scoring || []).forEach(function (o) { (o.goals || []).forEach(function (g) {
+        (out.body = out.body || {});
+        var pridej = function (id, x) { (out.body[id] = out.body[id] || { g: 0, a: 0 })[x]++; };
+        if ((o.periodDescriptor || {}).periodType !== "SO") { pridej(g.playerId, "g"); (g.assists || []).forEach(function (s) { pridej(s.playerId, "a"); }); }
         for (var k in g) { var kl = k.toLowerCase(); if (kl.indexOf("clip") >= 0 && kl.indexOf("url") >= 0 && !/Fr$/.test(k) && /^http/.test(g[k])) { (out[g.playerId] = out[g.playerId] || []).push(g[k]); break; } }
       }); });
       return out;
@@ -65,9 +71,13 @@
         (st.forwards || []).concat(st.defense || []).forEach(function (p) { if (SET[p.playerId]) vsichni.push({ p: p, t: x[1], b: 0 }); });
         (st.goalies || []).forEach(function (p) { if (SET[p.playerId]) vsichni.push({ p: p, t: x[1], b: 1 }); });
       });
-      var chce = vsichni.some(function (x) { return !x.b && x.p.goals; });
-      return (chce ? videa(g.id) : Promise.resolve({})).then(function (v) {
-        var radky = vsichni.map(function (x) { return x.b ? brankar(x.p, x.t) : hrac(x.p, x.t, v[x.p.playerId]); }).filter(Boolean);
+      return videa(g.id).then(function (v) {
+        var radky = vsichni.map(function (x) { return x.b ? brankar(x.p, x.t, (v.body || {})[x.p.playerId]) : hrac(x.p, x.t, v[x.p.playerId]); }).filter(Boolean);
+        [["awayTeam", a], ["homeTeam", h]].forEach(function (x) {
+          var st = ps[x[0]] || {}, hrali = {};
+          (st.forwards || []).concat(st.defense || [], st.goalies || []).forEach(function (p) { if (p.toi && p.toi !== "00:00" && p.toi !== "0:00") hrali[klic((p.name || {}).default)] = 1; });
+          (D.tymy[x[1]] || []).forEach(function (n) { if (!hrali[klic(n)]) radky.push({ t: n + " (" + x[1] + "): nenastoupil", v: [], r: "" }); });
+        });
         var sk = (g.awayTeam.score != null ? g.awayTeam.score : (b.awayTeam || {}).score) + ":" + (g.homeTeam.score != null ? g.homeTeam.score : (b.homeTeam || {}).score);
         var dod = bezi(g) ? " · " + (casZapasu(g) || "probíhá") : "";
         var k = { h: a + " " + sk + " " + h + dod, hh: logo(a) + " " + esc(sk) + " " + logo(h) + esc(dod), radky: radky };
